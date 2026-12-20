@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shelfie</title>
+<meta name="theme-color" content="#1f4d3a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shelfie">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f2,#0f1a15);--card:light-dark(#fff,#18271f);--ink:light-dark(#14241b,#e8f1ea);--mute:light-dark(#5b6d62,#9fb3a6);--line:light-dark(#dfe7e0,#2a3d32);--basil:#1f4d3a;--lemon:#ffd84d;--tomato:#ff5a3c;--ok:light-dark(#2f8a57,#5fd08f);--soon:light-dark(#c46a00,#ffb547);--bad:light-dark(#d23a1f,#ff7a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{line-height:1.1;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:500}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);color:var(--ink);width:100%}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--basil);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 0 26px}
+header h1{font-size:40px;font-weight:700;letter-spacing:-.5px}
+header h1 span{color:var(--lemon)}
+.stats{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 14px;flex:1 1 90px}
+.stat b{display:block;font-size:28px;line-height:1}
+.stat small{opacity:.85}
+.stat.alert b{color:var(--lemon)}
+.stat.exp b{color:#ffb3a3}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Shelf<span>ie</span></h1>
+    <div class="stats">
+      <div class="stat"><b id="sTotal">0</b><small>on your shelf</small></div>
+      <div class="stat alert"><b id="sSoon">0</b><small>expire in 3 days</small></div>
+      <div class="stat exp"><b id="sGone">0</b><small>expired</small></div>
+    </div>
+  </div>
+</header>
+
+<style>
+main{padding-top:18px}
+section h2{font-size:24px;margin:6px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.add .full{grid-column:1/-1}
+.pri{background:var(--basil);color:#fff}
+.acc{background:var(--tomato);color:#fff}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.tools{display:flex;gap:8px;margin:16px 0 10px;flex-wrap:wrap}
+.tools input{flex:1 1 160px;width:auto}
+.tools select{flex:0 1 150px;width:auto}
+.list{display:grid;gap:8px}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:18px;color:#fff}
+.item h3{font-size:17px;font-weight:500;overflow-wrap:anywhere}
+.item p{margin:0;color:var(--mute);font-size:14px}
+.days{font-weight:700;font-size:14px;text-align:end;white-space:nowrap}
+.d-ok{color:var(--ok)}.d-soon{color:var(--soon)}.d-bad{color:var(--bad)}
+.acts{display:flex;gap:6px;grid-column:2/-1;flex-wrap:wrap}
+.acts button{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.empty{color:var(--mute);text-align:center;padding:28px 10px}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+</style>
+<main class="wrap">
+
+<style>
+.alert{background:var(--lemon);color:#14241b;border-radius:16px;padding:12px 14px;margin-bottom:12px;display:grid;gap:8px}
+.alert b{font-weight:700}
+.alert button{background:#14241b;color:#fff;justify-self:start;min-height:40px}
+</style>
+<section id="tab-shelf">
+  <div id="alertBox" class="alert hide"></div>
+  <div class="card">
+    <form id="addForm" class="add">
+      <input id="fName" class="full" placeholder="What did you buy? e.g. Milk" required autocomplete="off">
+      <select id="fCat" aria-label="Category"></select>
+      <input id="fQty" type="number" min="1" value="1" aria-label="Quantity">
+      <input id="fExp" type="date" aria-label="Expiry date">
+      <button class="pri" type="submit">Add to shelf</button>
+    </form>
+    <p class="note">Leave the date empty and Shelfie guesses it from the category.</p>
+  </div>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search your shelf" aria-label="Search">
+    <select id="filter" aria-label="Filter"><option value="all">Everything</option><option value="soon">Expiring soon</option><option value="bad">Expired</option></select>
+  </div>
+  <div id="list" class="list"></div>
+  </section>
+
+<style>
+.drop{display:grid;place-items:center;text-align:center;gap:10px;border:2px dashed var(--line);border-radius:18px;padding:28px 16px;background:var(--card)}
+.drop label{display:inline-grid;place-items:center;min-height:48px;padding:0 20px;border-radius:12px;background:var(--tomato);color:#fff;font-weight:500;cursor:pointer}
+.drop input{display:none}
+#preview{max-width:100%;max-height:320px;border-radius:12px;margin-top:12px}
+.found{display:grid;gap:8px;margin-top:14px}
+.frow{display:grid;grid-template-columns:auto minmax(0,1fr) 150px auto;gap:8px;align-items:center}
+.frow input[type=checkbox]{width:22px;min-height:22px}
+@media(max-width:520px){.frow{grid-template-columns:auto minmax(0,1fr) auto}.frow .fd{grid-column:2/3}}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.status{margin-top:12px;color:var(--mute)}
+</style>
+<section id="tab-scan" class="hide">
+  <h2>Scan a receipt</h2>
+  <div class="drop">
+    <p style="margin:0">Take a photo of your grocery receipt and Shelfie lists what you bought, with expiry dates.</p>
+    <label for="photo">Take or choose photo</label>
+    <input id="photo" type="file" accept="image/*" capture="environment">
+    <img id="preview" class="hide" alt="Receipt photo">
+  </div>
+  <div class="row"><button id="readBtn" class="pri hide">Read receipt</button></div>
+  <h2 style="margin-top:22px">Or scan a barcode</h2>
+  <div class="card">
+    <p style="margin:0 0 10px">Photograph the barcode on a product. Shelfie finds its name in Open Food Facts.</p>
+    <div class="row" style="margin-top:0">
+      <label for="bcPhoto" class="ghost" style="display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);cursor:pointer;font-weight:500">Photo of barcode</label>
+      <input id="bcPhoto" type="file" accept="image/*" capture="environment" class="hide">
+    </div>
+    <div class="row">
+      <input id="bcCode" inputmode="numeric" placeholder="or type the numbers" aria-label="Barcode number" style="flex:1 1 160px;width:auto">
+      <button id="bcBtn" class="pri">Look up</button>
+    </div>
+  </div>
+  <p class="status" id="scanStatus"></p>
+  <div id="found" class="found"></div>
+  <div class="row"><button id="addAll" class="acc hide">Add selected to shelf</button></div>
+</section>
+
+<style>
+.rcp{display:grid;gap:10px}
+.r{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.r h3{font-size:19px;margin-bottom:6px}
+.r .uses{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.tag{font-size:13px;padding:2px 10px;border-radius:99px;background:light-dark(#e8f1ea,#22352a)}
+.tag.hot{background:var(--lemon);color:#14241b}
+.r ol{margin:6px 0 0;padding-inline-start:20px}
+.sub{font-size:15px;color:var(--mute);margin:18px 0 8px;font-weight:500}
+.meal{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start}
+.meal img{width:96px;height:96px;object-fit:cover;border-radius:12px;background:var(--line)}
+.meal details{grid-column:1/-1}
+.meal summary{cursor:pointer;font-weight:500;color:var(--basil);min-height:32px}
+:root[data-theme=dark] .meal summary{color:var(--lemon)}
+.meal .how{white-space:pre-line;margin:8px 0 0}
+.meal a{color:inherit}
+</style>
+<section id="tab-recipes" class="hide">
+  <h2>Cook before it goes off</h2>
+  <div class="row" style="margin-top:0"><button id="webBtn" class="acc">Find real recipes for my food</button></div>
+  <p class="status" id="rStatus"></p>
+  <div id="webRecipes" class="rcp"></div>
+  <p class="sub">From the Shelfie cookbook (works offline)</p>
+  <p class="note" style="margin:0 0 12px">Yellow tags expire within 3 days, ticks are already on your shelf.</p>
+  <div id="bookRecipes" class="rcp"></div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:transparent;color:var(--mute);display:grid;place-items:center;gap:2px;min-height:56px;font-size:13px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--basil);font-weight:700}
+:root[data-theme=dark] nav button.on{color:var(--lemon)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) nav button.on{color:var(--lemon)}}
+</style>
+<nav>
+  <button data-tab="shelf" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18M6 3v18M18 3v18"/></svg>Shelf</button>
+  <button data-tab="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>Scan receipt</button>
+  <button data-tab="recipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a8 8 0 0 1-16 0zM8 4c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/></svg>Recipes</button>
+</nav>
+
+<script>
+{
+const CATS={dairy:["Dairy",7,"#4a90d9"],meat:["Meat",3,"#c0392b"],fish:["Fish",2,"#1abc9c"],veg:["Vegetables",7,"#2f8a57"],fruit:["Fruit",6,"#e67e22"],bakery:["Bread & bakery",4,"#a0703c"],pantry:["Pantry",180,"#7f6a93"],frozen:["Frozen",90,"#5dade2"],drinks:["Drinks",30,"#8e44ad"],other:["Other",14,"#7f8c8d"]};
+const BOOK=[
+ {n:"Spanish omelette",k:["egg","potato","onion"],s:["Slice potatoes and onion thin, fry slowly in olive oil until soft.","Beat 5 eggs with salt, mix in the potatoes.","Cook on low heat, flip with a plate, cook 3 more minutes."]},
+ {n:"Tomato pasta",k:["pasta","tomato","garlic","onion"],s:["Boil the pasta.","Fry garlic and onion, add chopped tomatoes, simmer 10 minutes.","Toss with pasta and cheese if you have some."]},
+ {n:"Chicken tagine",k:["chicken","onion","carrot","potato","olive","lemon"],s:["Brown chicken with onion, ginger, cumin and turmeric.","Add vegetables and a glass of water, cover.","Simmer 45 minutes, finish with olives and lemon."]},
+ {n:"Fried rice",k:["rice","egg","carrot","pea","onion"],s:["Use cold cooked rice.","Scramble eggs, set aside. Fry vegetables hot and fast.","Add rice and soy sauce, mix in the eggs."]},
+ {n:"Banana pancakes",k:["banana","egg","milk","flour"],s:["Mash 2 bananas, whisk with 2 eggs, splash of milk and 4 spoons of flour.","Cook small pancakes on a buttered pan, 2 minutes a side."]},
+ {n:"Vegetable soup",k:["carrot","potato","onion","courgette","zucchini","tomato","celery"],s:["Chop everything, fry the onion first.","Cover with water and a stock cube, simmer 25 minutes.","Blend or leave chunky."]},
+ {n:"Salmon with rice",k:["salmon","fish","rice","lemon"],s:["Cook the rice.","Season salmon with salt, pepper and lemon, pan fry skin down 5 minutes, flip 2 minutes.","Serve with rice and any greens."]},
+ {n:"Cheese toastie",k:["bread","cheese","butter","ham"],s:["Butter the outside of 2 slices.","Fill with cheese (and ham), toast in a pan 3 minutes a side."]},
+ {n:"Yogurt fruit bowl",k:["yogurt","yoghurt","banana","apple","berry","strawberr","honey"],s:["Chop the fruit.","Layer with yogurt, add honey or oats on top."]},
+ {n:"Shakshuka",k:["egg","tomato","pepper","onion"],s:["Fry onion and pepper, add tomatoes, cumin and paprika, simmer 10 minutes.","Make wells, crack in eggs, cover until set. Eat with bread."]},
+ {n:"Minced meat kefta",k:["mince","beef","onion","tomato","parsley"],s:["Mix mince with onion, parsley, cumin, paprika, salt. Roll small balls.","Simmer in a tomato sauce 20 minutes, crack eggs on top if you like."]},
+ {n:"Tuna salad",k:["tuna","lettuce","tomato","cucumber","egg","olive"],s:["Chop vegetables, boil eggs 9 minutes.","Mix with tuna, olive oil, lemon and salt."]}
+];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>ymd(new Date());
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const left=s=>Math.round((parse(s)-parse(today()))/864e5);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const catOpts=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");
+$("fCat").innerHTML=catOpts;
+
+let items=[],tab="shelf",scanned=[];
+
+/* storage on the phone */
+const LS="shelfie.items";
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch(e){return []}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}}
+items=lsLoad();
+function put(it){const i=items.findIndex(x=>x.id===it.id);i<0?items.push(it):items[i]=it;lsSave();render()}
+function del(id){items=items.filter(x=>x.id!==id);lsSave();render()}
+
+/* words in French, Dutch, Spanish and English mapped to one English word */
+const SYN={milk:["lait","melk","leche"],cheese:["fromage","kaas","queso","jben"],yogurt:["yaourt","yoghurt","yogur","raib"],butter:["beurre","boter","mantequilla"],egg:["oeuf","œuf","eier","ei ","huevo"],
+chicken:["poulet","kip","pollo","dejaj"],beef:["boeuf","bœuf","rund","ternera","viande"],mince:["hache","haché","gehakt","kefta","picada"],ham:["jambon","ham"],
+salmon:["saumon","zalm","salmón"],tuna:["thon","tonijn","atún"],fish:["poisson","vis ","pescado","sardine"],
+tomato:["tomate","tomaat"],onion:["oignon","ui ","uien","cebolla"],potato:["pomme de terre","pommes de terre","pdt ","aardappel","patata","patate"],carrot:["carotte","wortel","zanahoria"],pepper:["poivron","paprika","pimiento"],courgette:["courgette","calabacin"],cucumber:["concombre","komkommer","pepino"],lettuce:["salade","sla ","lechuga"],garlic:["ail ","knoflook","ajo"],parsley:["persil","peterselie","perejil"],pea:["petit pois","erwt","guisante"],celery:["celeri","céleri","selderij"],olive:["olive","olijf","aceituna"],
+banana:["banane","banaan","plátano"],apple:["pomme","appel","manzana"],lemon:["citron","citroen","limón"],strawberr:["fraise","aardbei","fresa"],berry:["baie","bes ","frambo"],orange:["orange","sinaas","naranja"],
+bread:["pain","brood","baguette","pan "],flour:["farine","bloem","meel","harina"],pasta:["pates","pâtes","spaghetti","macaroni","penne"],rice:["riz","rijst","arroz"],honey:["miel","honing"]};
+const CATK={dairy:["milk","cheese","yogurt","butter","egg","creme","crème","room"],meat:["chicken","beef","mince","ham","dinde","kalkoen","merguez","lamb","agneau"],fish:["salmon","tuna","fish","crevette","garnaal"],
+veg:["tomato","onion","potato","carrot","pepper","courgette","cucumber","lettuce","garlic","parsley","pea","celery","spinach","epinard","brocoli"],fruit:["banana","apple","lemon","strawberr","berry","orange","raisin","druif","peche","perzik","kiwi","melon","mango"],
+bakery:["bread","croissant","brioche","cake","gateau"],pantry:["flour","pasta","rice","honey","sucre","suiker","huile","olie","conserve","cafe","koffie","the ","thee","lentille","pois chiche","semoule","couscous","olive"],
+frozen:["surgel","diepvries","glace","ijs ","frozen"],drinks:["eau","water","jus","sap","coca","soda","limonade","bier","biere"]};
+function en(name){const n=" "+name.toLowerCase().replace(/pommes? de terre/g,"potato")+" ";const out=[n];for(const [k,v] of Object.entries(SYN))if(n.includes(k)||v.some(w=>n.includes(w)))out.push(k);return out.join(" ")}
+function guessCat(name){const t=en(name);for(const [c,ws] of Object.entries(CATK))if(ws.some(w=>t.includes(w)))return c;return "other"}
+
+function badge(n){
+  if(n<0)return ["d-bad",n===-1?"expired yesterday":`expired ${-n} days ago`];
+  if(n===0)return ["d-bad","expires today"];
+  if(n<=3)return ["d-soon",n===1?"1 day left":`${n} days left`];
+  return ["d-ok",n>60?`${Math.round(n/30)} months left`:`${n} days left`];
+}
+function render(){
+  const q=$("search").value.trim().toLowerCase(),f=$("filter").value;
+  const sorted=[...items].sort((a,b)=>a.exp.localeCompare(b.exp));
+  let soon=0,gone=0;sorted.forEach(x=>{const n=left(x.exp);if(n<0)gone++;else if(n<=3)soon++});
+  $("sTotal").textContent=items.length;$("sSoon").textContent=soon;$("sGone").textContent=gone;
+  const vis=sorted.filter(x=>{const n=left(x.exp);return (!q||x.name.toLowerCase().includes(q))&&(f==="all"||(f==="soon"&&n>=0&&n<=3)||(f==="bad"&&n<0))});
+  $("list").innerHTML=vis.length?vis.map(x=>{const c=CATS[x.cat]||CATS.other,n=left(x.exp),[cls,txt]=badge(n);
+    return `<div class="item"><div class="ic" style="background:${c[2]}">${esc(x.name.charAt(0).toUpperCase())}</div>
+    <div><h3>${esc(x.name)}${x.qty>1?` <small>×${esc(x.qty)}</small>`:""}</h3><p>${esc(c[0])} · ${esc(parse(x.exp).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</p></div>
+    <div class="days ${cls}">${txt}</div>
+    <div class="acts"><button class="ghost" data-used="${esc(x.id)}">Used it</button><button class="ghost" data-plus="${esc(x.id)}">+2 days</button><button class="ghost" data-del="${esc(x.id)}">Thrown away</button></div></div>`}).join("")
+    :`<div class="empty">${items.length?"Nothing matches.":"Your shelf is empty. Add something above or scan a receipt."}</div>`;
+  renderBook();remind();
+}
+$("list").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.used||b.dataset.del)del(b.dataset.used||b.dataset.del);
+  if(b.dataset.plus){const it={...items.find(x=>x.id===b.dataset.plus)};const d=parse(it.exp);d.setDate(d.getDate()+2);it.exp=ymd(d);put(it)}
+});
+$("fName").addEventListener("input",()=>{const c=guessCat($("fName").value);if(c!=="other")$("fCat").value=c});
+$("search").addEventListener("input",render);$("filter").addEventListener("change",render);
+$("addForm").addEventListener("submit",e=>{
+  e.preventDefault();const name=$("fName").value.trim();if(!name)return;
+  const cat=$("fCat").value;
+  put({id:uid(),name,cat,qty:Math.max(1,+$("fQty").value||1),exp:$("fExp").value||plus(CATS[cat][1]),added:today()});
+  $("fName").value="";$("fQty").value=1;$("fExp").value="";$("fName").focus();
+});
+
+/* tabs */
+function show(t){tab=t;["shelf","scan","recipes"].forEach(x=>$("tab-"+x).classList.toggle("hide",x!==t));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));scrollTo(0,0)}
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.tab)});
+
+/* recipes from the built-in cookbook, ranked by expiring matches */
+function renderBook(){
+  const names=items.map(x=>({n:en(x.name),d:left(x.exp)}));
+  const ranked=BOOK.map(r=>{const hits=r.k.filter(k=>names.some(x=>x.n.includes(k)));const urgent=r.k.filter(k=>names.some(x=>x.n.includes(k)&&x.d<=3&&x.d>=0));return {...r,hits,urgent,score:hits.length+urgent.length*2}})
+    .filter(r=>r.hits.length).sort((a,b)=>b.score-a.score).slice(0,6);
+  $("bookRecipes").innerHTML=ranked.length?ranked.map(r=>`<div class="r"><h3>${esc(r.n)}</h3><div class="uses">${r.k.map(k=>`<span class="tag ${r.urgent.includes(k)?"hot":""}">${r.hits.includes(k)?"✓ ":""}${esc(k)}</span>`).join("")}</div><ol>${r.s.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>`).join("")
+    :`<div class="empty">Add food to your shelf to see matching recipes.</div>`;
+}
+
+/* receipt photo, read on the phone with Tesseract OCR */
+let photo=null,ocr=null;
+$("photo").addEventListener("change",e=>{
+  photo=e.target.files[0];if(!photo)return;
+  const img=$("preview");img.src=URL.createObjectURL(photo);img.classList.remove("hide");
+  $("readBtn").classList.remove("hide");$("scanStatus").textContent="Photo ready. Tap Read receipt.";
+});
+function renderFound(){
+  $("found").innerHTML=scanned.map((x,i)=>`<div class="frow"><input type="checkbox" data-i="${i}" ${x.on?"checked":""} aria-label="Keep"><input data-n="${i}" value="${esc(x.name)}" aria-label="Name"><input class="fd" type="date" data-d="${i}" value="${esc(x.exp)}" aria-label="Expiry"><select data-c="${i}" aria-label="Category">${catOpts.replace(`value="${x.cat}"`,`value="${x.cat}" selected`)}</select></div>`).join("");
+  $("addAll").classList.toggle("hide",!scanned.length);
+}
+$("found").addEventListener("input",e=>{const t=e.target,d=t.dataset;
+  if(d.i!==undefined)scanned[d.i].on=t.checked;if(d.n!==undefined)scanned[d.n].name=t.value;if(d.d!==undefined)scanned[d.d].exp=t.value;if(d.c!==undefined){scanned[d.c].cat=t.value;scanned[d.c].exp=plus(CATS[t.value][1]);renderFound()}});
+function loadOcr(){
+  if(window.Tesseract)return Promise.resolve();
+  if(ocr)return ocr;
+  ocr=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=ok;s.onerror=()=>{ocr=null;no()};document.head.appendChild(s)});
+  return ocr;
+}
+const SKIP=/total|totaal|subtotal|sous|tva|btw|vat|tax|carte|card|visa|master|cb |espece|esp[eè]ce|cash|rendu|change|monnaie|remise|korting|discount|statiegeld|consigne|ticket|merci|bedankt|pin|betaal|paiement|payment|client|caisse|kassa|date|heure|tel|www|bonus|points|sac |tas |zak /i;
+function parseReceipt(text){
+  const out=[];
+  for(let line of text.split(/\n/)){
+    line=line.replace(/\s+/g," ").trim();
+    const m=line.match(/^(?:(\d+)\s*[xX*]\s*)?(.+?)\s+-?\d+[.,]\d{2}\s*[A-Z€]?\s*$/);
+    if(!m)continue;
+    let name=m[2].replace(/\d+[.,]\d{2}/g,"").replace(/\b\d+\s*[xX*]\b/g,"").replace(/[^\p{L}\p{N} '\-]/gu," ").replace(/\s+/g," ").trim();
+    if(name.length<3||!/\p{L}{3}/u.test(name)||SKIP.test(" "+name+" "))continue;
+    name=name.toLowerCase().replace(/(^|\s)\p{L}/gu,c=>c.toUpperCase());
+    const cat=guessCat(name);
+    out.push({on:true,name:name.slice(0,60),cat,qty:Math.max(1,+m[1]||1),exp:plus(CATS[cat][1])});
+  }
+  return out;
+}
+$("readBtn").addEventListener("click",async()=>{
+  if(!photo)return;$("readBtn").disabled=true;
+  try{
+    $("scanStatus").textContent="Getting the reader ready (first time needs internet)…";
+    await loadOcr();
+    const r=await Tesseract.recognize(await prep(photo),"fra+eng+nld",{logger:m=>{if(m.status==="recognizing text")$("scanStatus").textContent=`Reading your receipt… ${Math.round(m.progress*100)}%`}});
+    scanned=parseReceipt(r.data.text||"");
+    $("scanStatus").textContent=scanned.length?`Found ${scanned.length} products. Fix names and dates, untick anything wrong, then add.`:"No products found. Try a sharper photo, flat and in good light.";
+    renderFound();
+  }catch(e){$("scanStatus").textContent="Could not read the receipt. Check your internet and try again."}
+  $("readBtn").disabled=false;
+});
+$("addAll").addEventListener("click",()=>{
+  const keep=scanned.filter(x=>x.on&&x.name.trim());
+  for(const x of keep)put({id:uid(),name:x.name.trim(),cat:x.cat,qty:x.qty,exp:x.exp||plus(CATS[x.cat][1]),added:today()});
+  scanned=[];renderFound();$("scanStatus").textContent=`Added ${keep.length} products to your shelf.`;show("shelf");
+});
+
+/* sharper photos for the receipt reader: bigger, grey, high contrast */
+async function prep(file){
+  const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)});
+  const sc=Math.min(2,2200/Math.max(img.width,img.height)),w=Math.round(img.width*sc),hh=Math.round(img.height*sc);
+  const cv=document.createElement("canvas");cv.width=w;cv.height=hh;const g=cv.getContext("2d");g.drawImage(img,0,0,w,hh);
+  const d=g.getImageData(0,0,w,hh),p=d.data;
+  for(let i=0;i<p.length;i+=4){let v=.299*p[i]+.587*p[i+1]+.114*p[i+2];v=v>150?255:v<90?0:(v-90)*4.25;p[i]=p[i+1]=p[i+2]=v}
+  g.putImageData(d,0,0);return cv;
+}
+
+/* expiry banner and phone reminders */
+const LN=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins?.LocalNotifications:null;
+const list=a=>a.map(x=>x.name).join(", ");
+async function remind(){
+  const now=items.filter(x=>left(x.exp)===0),tom=items.filter(x=>left(x.exp)===1),gone=items.filter(x=>left(x.exp)<0);
+  let html="";
+  if(now.length)html+=`<div><b>Use today:</b> ${esc(list(now))}</div>`;
+  if(tom.length)html+=`<div><b>Use tomorrow:</b> ${esc(list(tom))}</div>`;
+  if(gone.length)html+=`<div><b>Expired:</b> ${esc(list(gone))}. Check them, then tap Used it or Thrown away.</div>`;
+  let perm="granted";
+  if(LN&&items.length){try{perm=(await LN.checkPermissions()).display}catch(e){}}
+  if(LN&&items.length&&perm!=="granted")html+=`<button id="remBtn">Turn on reminders</button>`;
+  $("alertBox").innerHTML=html;$("alertBox").classList.toggle("hide",!html);
+  if(LN&&perm==="granted")schedule();
+}
+$("alertBox").addEventListener("click",async e=>{if(e.target.id!=="remBtn"||!LN)return;try{await LN.requestPermissions()}catch(e){}remind()});
+let schedT=null;
+function schedule(){clearTimeout(schedT);schedT=setTimeout(async()=>{
+  try{
+    const pend=(await LN.getPending()).notifications||[];
+    if(pend.length)await LN.cancel({notifications:pend.map(n=>({id:n.id}))});
+    const days={};
+    for(const x of items){const e=parse(x.exp);
+      for(const [off,kind] of [[-1,"tom"],[0,"now"]]){const at=new Date(e);at.setDate(at.getDate()+off);at.setHours(9,0,0,0);
+        if(at>new Date()){const k=ymd(at);(days[k]=days[k]||{at,tom:[],now:[]})[kind].push(x.name)}}}
+    const notes=Object.values(days).sort((a,b)=>a.at-b.at).slice(0,60).map((d,i)=>({id:i+1,title:d.now.length?"Use today: "+d.now.join(", "):"Expires tomorrow: "+d.tom.join(", "),
+      body:d.now.length&&d.tom.length?"Tomorrow: "+d.tom.join(", "):"Open Shelfie for recipe ideas.",schedule:{at:d.at,allowWhileIdle:true}}));
+    if(notes.length)await LN.schedule({notifications:notes});
+  }catch(e){}
+},800)}
+
+/* barcode: read it from a photo, then look it up in Open Food Facts */
+const OFF_CAT=[["dairies","dairy"],["cheeses","dairy"],["milks","dairy"],["yogurts","dairy"],["eggs","dairy"],["meats","meat"],["poultry","meat"],["fishes","fish"],["seafood","fish"],["vegetables","veg"],["fruits","fruit"],["breads","bakery"],["pastries","bakery"],["frozen","frozen"],["beverages","drinks"],["waters","drinks"],["pastas","pantry"],["cereals","pantry"],["rices","pantry"],["canned","pantry"],["snacks","pantry"],["sauces","pantry"]];
+let zx=null;
+function loadZx(){if(window.ZXing)return Promise.resolve();if(zx)return zx;
+  zx=new Promise((ok,no)=>{const s=document.createElement("script");s.src="lib/zxing.min.js";s.onload=ok;s.onerror=()=>{zx=null;no()};document.head.appendChild(s)});return zx}
+$("bcPhoto").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;e.target.value="";
+  $("scanStatus").textContent="Reading the barcode…";
+  try{await loadZx();const r=await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(URL.createObjectURL(f));
+    $("bcCode").value=r.getText();lookup(r.getText());
+  }catch(err){$("scanStatus").textContent="Could not see a barcode. Get closer so the lines fill the photo, or type the numbers."}
+});
+$("bcBtn").addEventListener("click",()=>{const c=$("bcCode").value.replace(/\D/g,"");if(c.length<6){$("scanStatus").textContent="Type the numbers under the barcode.";return}lookup(c)});
+async function lookup(code){
+  $("bcBtn").disabled=true;$("scanStatus").textContent="Looking up "+code+"…";
+  try{
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_en,product_name_fr,brands,categories_tags,quantity`);
+    const j=await r.json();
+    if(j.status!==1||!j.product){$("scanStatus").textContent="This product is not in Open Food Facts yet. Add it by hand on the Shelf tab.";}
+    else{const p=j.product,base=p.product_name_en||p.product_name||p.product_name_fr||"Product "+code;
+      const name=[base,p.brands?.split(",")[0]].filter(Boolean).join(" · ").slice(0,60);
+      const tags=(p.categories_tags||[]).join(" ");let cat=guessCat(base);
+      for(const [t,c] of OFF_CAT)if(tags.includes(t)){cat=c;break}
+      scanned.push({on:true,name,cat,qty:1,exp:plus(CATS[cat][1])});renderFound();
+      $("scanStatus").textContent=`Found ${name}. Check the date below, then add.`;$("found").scrollIntoView({behavior:"smooth",block:"center"});}
+  }catch(e){$("scanStatus").textContent="No internet, so the barcode could not be looked up."}
+  $("bcBtn").disabled=false;
+}
+
+/* real recipes from TheMealDB, built around the food that expires first */
+const MEALDB={egg:"eggs",tomato:"tomatoes",potato:"potatoes",carrot:"carrots",strawberr:"strawberries",berry:"raspberries",pea:"peas",mince:"minced beef",pepper:"red pepper",courgette:"courgettes",cheese:"cheddar cheese",yogurt:"greek yogurt",fish:"white fish",olive:"olive oil",lettuce:"lettuce",banana:"bananas",apple:"apples",lemon:"lemon",bread:"bread"};
+const ING=it=>{const t=en(it.name).split(" ").slice(1).find(k=>SYN[k]);const k=t||Object.keys(SYN).find(k=>it.name.toLowerCase().includes(k));return k?(MEALDB[k]||k):null};
+const api=p=>fetch("https://www.themealdb.com/api/json/v1/1/"+p).then(r=>r.json());
+$("webBtn").addEventListener("click",async()=>{
+  const ings=[...new Set([...items].sort((a,b)=>a.exp.localeCompare(b.exp)).filter(x=>left(x.exp)>=0).map(ING).filter(Boolean))].slice(0,4);
+  if(!ings.length){$("rStatus").textContent=items.length?"Shelfie could not match your food to recipe ingredients. Try plain names like Chicken or Eggs.":"Add some food to your shelf first.";return}
+  $("webBtn").disabled=true;$("rStatus").textContent="Searching recipes with "+ings.join(", ")+"…";
+  try{
+    const res=await Promise.all(ings.map(i=>api("filter.php?i="+encodeURIComponent(i.replace(/ /g,"_"))).catch(()=>({meals:null}))));
+    const score={};res.forEach((r,qi)=>(r.meals||[]).forEach(m=>{const s=score[m.idMeal]||(score[m.idMeal]={m,hit:[],w:0});s.hit.push(ings[qi]);s.w+=ings.length-qi}));
+    const top=Object.values(score).sort((a,b)=>b.hit.length-a.hit.length||b.w-a.w).slice(0,8);
+    $("webRecipes").innerHTML=top.map(({m,hit})=>`<div class="r meal"><img loading="lazy" alt="" src="${esc(/^https:\/\//.test(m.strMealThumb)?m.strMealThumb:"")}"><div><h3>${esc(m.strMeal)}</h3><div class="uses">${hit.map(h=>`<span class="tag hot">${esc(h)}</span>`).join("")}</div></div><details data-id="${esc(m.idMeal)}"><summary>Show recipe</summary><div class="how">Loading…</div></details></div>`).join("");
+    $("rStatus").textContent=top.length?"Recipes from TheMealDB, best match first. Yellow tags are food you should use soon.":"No recipes found for "+ings.join(", ")+".";
+  }catch(e){$("rStatus").textContent="No internet. The cookbook below still works."}
+  $("webBtn").disabled=false;
+});
+$("webRecipes").addEventListener("toggle",async e=>{
+  const d=e.target;if(!d.open||d.dataset.done)return;d.dataset.done=1;const how=d.querySelector(".how");
+  try{const m=(await api("lookup.php?i="+encodeURIComponent(d.dataset.id))).meals[0];
+    const ing=[];for(let i=1;i<=20;i++){const n=(m["strIngredient"+i]||"").trim();if(n)ing.push(((m["strMeasure"+i]||"").trim()+" "+n).trim())}
+    how.textContent="";const ul=document.createElement("ul");ing.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li)});
+    const p=document.createElement("p");p.textContent=m.strInstructions||"";how.append(ul,p);
+    if(/^https:\/\//.test(m.strYoutube||"")){const a=document.createElement("a");a.href=m.strYoutube;a.target="_blank";a.rel="noopener";a.textContent="Watch the video";how.append(a)}
+  }catch(err){d.dataset.done="";how.textContent="Could not load the recipe. Check your internet."}
+},true);
+
+render();
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
