@@ -1,6 +1,7 @@
 # Shelfie
 
 Track food expiry dates, scan grocery receipts and get recipes that use food before it goes off.
+In English, French and Arabic, with Moroccan recipes (harira, zaalouk, msemen, loubia, taktouka).
 Everything is saved on the phone.
 
 ## Install on Android
