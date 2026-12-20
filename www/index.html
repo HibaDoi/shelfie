@@ -41,6 +41,8 @@ header h1 span{color:var(--lemon)}
 .stat small{opacity:.85}
 .stat.alert b{color:var(--lemon)}
 .stat.exp b{color:#ffb3a3}
+.month{margin:12px 0 0;font-size:15px;opacity:.92}
+.month b{color:var(--lemon)}
 </style>
 <header>
   <div class="wrap">
@@ -50,6 +52,7 @@ header h1 span{color:var(--lemon)}
       <div class="stat alert"><b id="sSoon">0</b><small>expire in 3 days</small></div>
       <div class="stat exp"><b id="sGone">0</b><small>expired</small></div>
     </div>
+    <p id="month" class="month"></p>
   </div>
 </header>
 
@@ -76,6 +79,12 @@ section h2{font-size:24px;margin:6px 0 12px}
 .acts button{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
 .empty{color:var(--mute);text-align:center;padding:28px 10px}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips button{min-height:40px;border-radius:99px;background:light-dark(#e8f1ea,#22352a);color:var(--ink);padding:0 14px;font-size:15px}
+.backup{margin-top:18px}
+.backup summary{cursor:pointer;font-weight:500;min-height:32px}
+textarea{width:100%;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);color:var(--ink);font:14px/1.4 ui-monospace,monospace}
+.item h3{cursor:pointer}
 </style>
 <main class="wrap">
 
@@ -95,12 +104,22 @@ section h2{font-size:24px;margin:6px 0 12px}
       <button class="pri" type="submit">Add to shelf</button>
     </form>
     <p class="note">Leave the date empty and Shelfie guesses it from the category.</p>
+    <p class="note" style="margin-top:12px">Quick add, one tap:</p>
+    <div id="chips" class="chips"></div>
   </div>
   <div class="tools">
     <input id="search" type="search" placeholder="Search your shelf" aria-label="Search">
     <select id="filter" aria-label="Filter"><option value="all">Everything</option><option value="soon">Expiring soon</option><option value="bad">Expired</option></select>
   </div>
   <div id="list" class="list"></div>
+  <details class="card backup">
+    <summary>Backup and move to a new phone</summary>
+    <p class="note">Your food is saved only on this phone. Copy the backup and keep it in your notes or send it to yourself. To restore, paste it below.</p>
+    <div class="row"><button id="bkCopy" class="pri" type="button">Copy backup</button></div>
+    <textarea id="bkText" rows="3" placeholder="Paste a backup here" aria-label="Backup text"></textarea>
+    <div class="row"><button id="bkLoad" class="ghost" type="button">Restore from backup</button></div>
+    <p class="status" id="bkStatus"></p>
+  </details>
   </section>
 
 <style>
@@ -167,10 +186,46 @@ section h2{font-size:24px;margin:6px 0 12px}
   <p class="note" style="margin:0 0 12px">Yellow tags expire within 3 days, ticks are already on your shelf.</p>
   <div id="bookRecipes" class="rcp"></div>
 </section>
+<style>
+.shop{display:grid;gap:8px;margin-top:12px}
+.srow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 12px}
+.srow input{width:24px;min-height:24px}
+.srow.done span{text-decoration:line-through;color:var(--mute)}
+.srow button{min-height:36px;padding:0 10px;background:transparent;color:var(--mute)}
+</style>
+<section id="tab-list" class="hide">
+  <h2>Shopping list</h2>
+  <form id="shopForm" class="row" style="margin-top:0">
+    <input id="shopName" placeholder="Add something to buy" aria-label="Item to buy" autocomplete="off" style="flex:1 1 180px;width:auto">
+    <button class="pri" type="submit">Add</button>
+  </form>
+  <div id="shop" class="shop"></div>
+  <div class="row"><button id="shopBought" class="acc hide" type="button">Put ticked items on my shelf</button><button id="shopCopy" class="ghost hide" type="button">Copy list</button></div>
+  <p class="status" id="shopStatus"></p>
+</section>
 </main>
 
 <style>
-nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:end center;z-index:20;padding:0 0 env(safe-area-inset-bottom)}
+.sheet{background:var(--card);width:min(720px,100%);border-radius:20px 20px 0 0;padding:18px 16px 22px;display:grid;gap:10px}
+.sheet h2{font-size:22px}
+.sheet .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#14241b;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:30;width:max-content;max-width:calc(100% - 32px)}
+.toast button{background:var(--lemon);color:#14241b;min-height:38px}
+</style>
+<div id="editor" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+  <form id="edForm" class="sheet">
+    <h2 id="edTitle">Edit item</h2>
+    <input id="edName" aria-label="Name" required>
+    <div class="two"><select id="edCat" aria-label="Category"></select><input id="edQty" type="number" min="1" aria-label="Quantity"></div>
+    <input id="edExp" type="date" aria-label="Expiry date">
+    <div class="row" style="margin-top:4px"><button class="pri" type="submit">Save</button><button id="edCancel" class="ghost" type="button">Cancel</button></div>
+  </form>
+</div>
+<div id="toast" class="toast hide" role="status"><span id="toastText"></span><button id="toastBtn" type="button"></button></div>
+
+<style>
+nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav button{background:transparent;color:var(--mute);display:grid;place-items:center;gap:2px;min-height:56px;font-size:13px}
 nav button svg{width:24px;height:24px}
 nav button.on{color:var(--basil);font-weight:700}
@@ -179,8 +234,9 @@ nav button.on{color:var(--basil);font-weight:700}
 </style>
 <nav>
   <button data-tab="shelf" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18M6 3v18M18 3v18"/></svg>Shelf</button>
-  <button data-tab="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>Scan receipt</button>
+  <button data-tab="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>Scan</button>
   <button data-tab="recipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a8 8 0 0 1-16 0zM8 4c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/></svg>Recipes</button>
+  <button data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>List</button>
 </nav>
 
 <script>
@@ -250,15 +306,18 @@ function render(){
   const vis=sorted.filter(x=>{const n=left(x.exp);return (!q||x.name.toLowerCase().includes(q))&&(f==="all"||(f==="soon"&&n>=0&&n<=3)||(f==="bad"&&n<0))});
   $("list").innerHTML=vis.length?vis.map(x=>{const c=CATS[x.cat]||CATS.other,n=left(x.exp),[cls,txt]=badge(n);
     return `<div class="item"><div class="ic" style="background:${c[2]}">${esc(x.name.charAt(0).toUpperCase())}</div>
-    <div><h3>${esc(x.name)}${x.qty>1?` <small>×${esc(x.qty)}</small>`:""}</h3><p>${esc(c[0])} · ${esc(parse(x.exp).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</p></div>
+    <div><h3 data-edit="${esc(x.id)}">${esc(x.name)}${x.qty>1?` <small>×${esc(x.qty)}</small>`:""}</h3><p>${esc(c[0])} · ${esc(parse(x.exp).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</p></div>
     <div class="days ${cls}">${txt}</div>
-    <div class="acts"><button class="ghost" data-used="${esc(x.id)}">Used it</button><button class="ghost" data-plus="${esc(x.id)}">+2 days</button><button class="ghost" data-del="${esc(x.id)}">Thrown away</button></div></div>`}).join("")
+    <div class="acts"><button class="ghost" data-used="${esc(x.id)}">Used it</button><button class="ghost" data-plus="${esc(x.id)}">+2 days</button><button class="ghost" data-del="${esc(x.id)}">Thrown away</button><button class="ghost" data-edit="${esc(x.id)}">Edit</button></div></div>`}).join("")
     :`<div class="empty">${items.length?"Nothing matches.":"Your shelf is empty. Add something above or scan a receipt."}</div>`;
-  renderBook();remind();
+  renderBook();remind();if(typeof renderMonth==="function")renderMonth();
 }
 $("list").addEventListener("click",e=>{
+  const h=e.target.closest("h3[data-edit]");if(h)return openEdit(h.dataset.edit);
   const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.used||b.dataset.del)del(b.dataset.used||b.dataset.del);
+  if(b.dataset.used)useOne(b.dataset.used);
+  if(b.dataset.del)throwAway(b.dataset.del);
+  if(b.dataset.edit)openEdit(b.dataset.edit);
   if(b.dataset.plus){const it={...items.find(x=>x.id===b.dataset.plus)};const d=parse(it.exp);d.setDate(d.getDate()+2);it.exp=ymd(d);put(it)}
 });
 $("fName").addEventListener("input",()=>{const c=guessCat($("fName").value);if(c!=="other")$("fCat").value=c});
@@ -271,7 +330,7 @@ $("addForm").addEventListener("submit",e=>{
 });
 
 /* tabs */
-function show(t){tab=t;["shelf","scan","recipes"].forEach(x=>$("tab-"+x).classList.toggle("hide",x!==t));
+function show(t){tab=t;["shelf","scan","recipes","list"].forEach(x=>$("tab-"+x).classList.toggle("hide",x!==t));
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));scrollTo(0,0)}
 document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.tab)});
 
@@ -433,6 +492,89 @@ $("webRecipes").addEventListener("toggle",async e=>{
   }catch(err){d.dataset.done="";how.textContent="Could not load the recipe. Check your internet."}
 },true);
 
+/* used vs wasted, counted per month */
+const LSS="shelfie.stats",LSL="shelfie.shop";
+let stats={},shop=[];
+try{stats=JSON.parse(localStorage.getItem(LSS)||"{}")||{}}catch(e){}
+try{shop=JSON.parse(localStorage.getItem(LSL)||"[]")||[]}catch(e){}
+const saveStats=()=>{try{localStorage.setItem(LSS,JSON.stringify(stats))}catch(e){}};
+const saveShop=()=>{try{localStorage.setItem(LSL,JSON.stringify(shop))}catch(e){}};
+const mkey=()=>today().slice(0,7);
+function count(kind){const k=mkey();stats[k]=stats[k]||{used:0,wasted:0};stats[k][kind]++;saveStats()}
+function renderMonth(){
+  const m=stats[mkey()]||{used:0,wasted:0},t=m.used+m.wasted;
+  $("month").innerHTML=t?`This month: <b>${m.used}</b> eaten, <b>${m.wasted}</b> thrown away${m.used?` · ${Math.round(m.used/t*100)}% saved`:""}`:"Tap Used it or Thrown away to see how much food you save each month.";
+}
+
+/* small message at the bottom with one action */
+let toastT=null,toastFn=null;
+function toast(text,label,fn){
+  $("toastText").textContent=text;$("toastBtn").textContent=label||"";$("toastBtn").classList.toggle("hide",!label);toastFn=fn;
+  $("toast").classList.remove("hide");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.add("hide"),6000);
+}
+$("toastBtn").addEventListener("click",()=>{$("toast").classList.add("hide");toastFn&&toastFn()});
+
+function addToShop(name){if(!shop.some(x=>!x.done&&x.name.toLowerCase()===name.toLowerCase())){shop.push({id:uid(),name,done:false});saveShop();renderShop()}}
+function useOne(id){
+  const it=items.find(x=>x.id===id);if(!it)return;count("used");
+  if(it.qty>1){put({...it,qty:it.qty-1});toast(`1 ${it.name} used, ${it.qty-1} left`);return}
+  del(id);toast(`${it.name} finished`,"Add to list",()=>{addToShop(it.name);toast(`${it.name} is on your shopping list`)});
+}
+function throwAway(id){
+  const it=items.find(x=>x.id===id);if(!it)return;count("wasted");del(id);
+  toast(`${it.name} thrown away`,"Undo",()=>{const k=mkey();if(stats[k])stats[k].wasted=Math.max(0,stats[k].wasted-1);saveStats();put(it)});
+}
+
+/* one-tap quick add */
+const QUICK=[["Milk","dairy"],["Eggs","dairy"],["Bread","bakery"],["Yogurt","dairy"],["Cheese","dairy"],["Chicken","meat"],["Minced beef","meat"],["Fish","fish"],["Tomatoes","veg"],["Onions","veg"],["Potatoes","veg"],["Carrots","veg"],["Lettuce","veg"],["Bananas","fruit"],["Apples","fruit"],["Oranges","fruit"]];
+$("chips").innerHTML=QUICK.map(([n,c],i)=>`<button type="button" data-q="${i}">+ ${esc(n)}</button>`).join("");
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const [n,c]=QUICK[b.dataset.q];
+  const it={id:uid(),name:n,cat:c,qty:1,exp:plus(CATS[c][1]),added:today()};put(it);toast(`${n} added, good until ${parse(it.exp).toLocaleDateString(undefined,{day:"numeric",month:"short"})}`,"Undo",()=>del(it.id))});
+
+/* edit an item */
+let editing=null;
+$("edCat").innerHTML=catOpts;
+function openEdit(id){const it=items.find(x=>x.id===id);if(!it)return;editing=id;
+  $("edName").value=it.name;$("edCat").value=it.cat;$("edQty").value=it.qty;$("edExp").value=it.exp;$("editor").classList.remove("hide");$("edName").focus()}
+const closeEdit=()=>{editing=null;$("editor").classList.add("hide")};
+$("edCancel").addEventListener("click",closeEdit);
+$("editor").addEventListener("click",e=>{if(e.target.id==="editor")closeEdit()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&editing)closeEdit()});
+$("edForm").addEventListener("submit",e=>{e.preventDefault();const it=items.find(x=>x.id===editing);if(!it)return closeEdit();
+  const cat=$("edCat").value;put({...it,name:$("edName").value.trim()||it.name,cat,qty:Math.max(1,+$("edQty").value||1),exp:$("edExp").value||it.exp});closeEdit()});
+
+/* shopping list */
+function renderShop(){
+  const open=shop.filter(x=>!x.done),done=shop.filter(x=>x.done);
+  $("shop").innerHTML=shop.length?[...open,...done].map(x=>`<label class="srow ${x.done?"done":""}"><input type="checkbox" data-s="${esc(x.id)}" ${x.done?"checked":""}><span>${esc(x.name)}</span><button type="button" data-sx="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">✕</button></label>`).join("")
+    :`<div class="empty">Your list is empty. When you finish something, Shelfie offers to add it here.</div>`;
+  $("shopBought").classList.toggle("hide",!done.length);$("shopCopy").classList.toggle("hide",!open.length);
+  document.querySelector('nav [data-tab="list"]').lastChild.textContent=open.length?`List (${open.length})`:"List";
+}
+$("shopForm").addEventListener("submit",e=>{e.preventDefault();const n=$("shopName").value.trim();if(!n)return;addToShop(n);$("shopName").value="";$("shopName").focus()});
+$("shop").addEventListener("click",e=>{const x=e.target.closest("[data-sx]");if(x){e.preventDefault();shop=shop.filter(s=>s.id!==x.dataset.sx);saveShop();renderShop()}});
+$("shop").addEventListener("change",e=>{const c=e.target.dataset.s;if(!c)return;const s=shop.find(x=>x.id===c);if(s){s.done=e.target.checked;saveShop();renderShop()}});
+$("shopBought").addEventListener("click",()=>{const done=shop.filter(x=>x.done);
+  done.forEach(x=>{const cat=guessCat(x.name);put({id:uid(),name:x.name,cat,qty:1,exp:plus(CATS[cat][1]),added:today()})});
+  shop=shop.filter(x=>!x.done);saveShop();renderShop();$("shopStatus").textContent=`${done.length} item${done.length>1?"s":""} added to your shelf. Check the dates there.`});
+$("shopCopy").addEventListener("click",async()=>{const t=shop.filter(x=>!x.done).map(x=>"- "+x.name).join("\n");
+  try{await navigator.clipboard.writeText("Shopping list\n"+t);$("shopStatus").textContent="List copied. Paste it in WhatsApp or your notes."}catch(e){$("shopStatus").textContent="Could not copy on this phone."}});
+
+/* backup */
+$("bkCopy").addEventListener("click",async()=>{const data=JSON.stringify({app:"shelfie",v:1,items,shop,stats});
+  try{await navigator.clipboard.writeText(data);$("bkStatus").textContent=`Backup copied (${items.length} items). Paste it somewhere safe.`}
+  catch(e){$("bkText").value=data;$("bkText").select();$("bkStatus").textContent="Copy the text in the box above."}});
+$("bkLoad").addEventListener("click",()=>{
+  try{const d=JSON.parse($("bkText").value.trim());if(d.app!=="shelfie"||!Array.isArray(d.items))throw 0;
+    const ok=x=>x&&typeof x.name==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x.exp)&&CATS[x.cat];
+    const ids=new Set(items.map(x=>x.id));let n=0;
+    d.items.filter(ok).forEach(x=>{if(!ids.has(x.id)){items.push({id:String(x.id||uid()),name:x.name.slice(0,60),cat:x.cat,qty:Math.max(1,+x.qty||1),exp:x.exp,added:x.added||today()});n++}});
+    if(Array.isArray(d.shop))d.shop.forEach(x=>{if(x&&typeof x.name==="string")addToShop(x.name)});
+    if(d.stats&&typeof d.stats==="object")for(const [k,v] of Object.entries(d.stats))if(/^\d{4}-\d{2}$/.test(k)&&!stats[k])stats[k]={used:+v.used||0,wasted:+v.wasted||0};
+    saveStats();lsSave();render();$("bkText").value="";$("bkStatus").textContent=`Restored ${n} items.`;
+  }catch(e){$("bkStatus").textContent="That doesn't look like a Shelfie backup."}});
+
+renderShop();
 render();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
