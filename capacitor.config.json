@@ -1,0 +1,6 @@
+{
+  "appId": "com.morad.shelfie",
+  "appName": "Shelfie",
+  "webDir": "www",
+  "android": { "backgroundColor": "#1f4d3a" }
+}
